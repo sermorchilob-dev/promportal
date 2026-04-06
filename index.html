@@ -5,9 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Промышленный портал: арматура, насосы, моторы</title>
     <meta name="theme-color" content="#1e3a8a">
-    <!-- PWA -->
     <link rel="manifest" href="manifest.json">
-    <!-- Подключаем html2pdf для экспорта -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -69,7 +67,7 @@
 <div id="pumps" class="tab-content">
     <h3>Насосы для пищевой промышленности</h3>
     <div class="form-row">
-        <div><label>Тип насоса</label><select id="pumpType"><option value="centrifugal">Центробежный</option><option value="screw">Винтовой</option><option value="gear">Шестеренный</option></select></div>
+        <div><label>Тип насоса</label><select id="pumpType"><option value="centrifugal">Центробежный</option><option value="screw">Винтовой</option><option value="gear">Шестеренный</option><option value="rotary">Роторный</option></select></div>
         <div><label>Подача (м³/ч)</label><input type="number" id="flow" value="15"></div>
         <div><label>Напор (м)</label><input type="number" id="head" value="35"></div>
         <div><label>Среда</label><input type="text" id="mediumPump" placeholder="молоко, сироп"></div>
@@ -81,15 +79,24 @@
 
 <!-- ===================== ЭЛЕКТРОДВИГАТЕЛИ ===================== -->
 <div id="motors" class="tab-content">
-    <h3>Электродвигатели (аналоги + габариты)</h3>
+    <h3>Электродвигатели (аналоги + габариты + климат)</h3>
     <div class="form-row">
         <div><label>Мощность (кВт)</label><input type="number" id="motorPower" value="15"></div>
         <div><label>Об/мин</label><input type="number" id="motorSpeed" value="1500"></div>
         <div><label>IP</label><select id="motorIp"><option value="">Любой</option><option>IP54</option><option>IP55</option></select></div>
         <div><label>Монтаж</label><input type="text" id="motorMounting" placeholder="IM B3"></div>
+        <div><label>Климат</label><select id="motorClimate"><option value="">Любой</option><option>У3</option><option>У2</option><option>Т2</option><option>УХЛ4</option><option>ХЛ2</option></select></div>
         <div><button id="searchMotorBtn">🔍 Найти моторы</button></div>
     </div>
-    <div class="table-wrapper" style="overflow-x:auto;"><table id="motorTable"><thead><tr><th>Производитель</th><th>Модель</th><th>кВт</th><th>об/мин</th><th>IP</th><th>Монтаж</th><th>L мм</th><th>H мм</th><th>D мм</th></tr></thead><tbody id="motorTableBody"><tr><td colspan="9">Нажмите "Найти"</td></tr></tbody></table></div>
+    <div class="table-wrapper" style="overflow-x:auto;">
+        <table id="motorTable">
+            <thead>
+                <tr><th>Производитель</th><th>Модель</th><th>кВт</th><th>об/мин</th><th>IP</th><th>Монтаж</th><th>L мм</th><th>H мм</th><th>D мм</th><th>Климат</th><th>Действия</th></tr>
+            </thead>
+            <tbody id="motorTableBody"><tr><td colspan="11">Нажмите "Найти"</td></tr>
+            </tbody>
+        </table>
+    </div>
     <div id="compareMotorsContainer" style="margin-top:2rem;"><h4>Сравнение двигателей</h4><div id="compareMotorsTable"></div><button id="exportMotorsPdfBtn" class="secondary">📄 Экспорт сравнения в PDF</button></div>
 </div>
 
@@ -98,7 +105,6 @@
     <h3>🌍 Российские производители (арматура, насосы, моторы)</h3>
     <div class="card-grid" id="commonManufacturersList"></div>
     <div style="margin-top:2rem;"><h3>📜 Сертификаты для пищевой промышленности</h3><div id="certificatesList"></div></div>
-    <!-- Единая форма запроса КП -->
     <h3>✉️ Запрос коммерческого предложения</h3>
     <div class="form-row"><div><label>Организация</label><input id="orgName" placeholder="ООО Молзавод"></div><div><label>Контакт</label><input id="contactName" placeholder="Иванов Иван"></div></div>
     <div class="form-row"><div><label>Email</label><input id="emailReq" type="email" placeholder="zakaz@example.ru"></div><div><label>Телефон</label><input id="phoneReq" placeholder="+7"></div></div>
@@ -108,9 +114,7 @@
 </div>
 
 <script>
-    // --------------------------------------------------------------
-    // 1. ОБЩИЕ ДАННЫЕ (производители, сертификаты, настройки)
-    // --------------------------------------------------------------
+    // ========== 1. ОБЩИЕ ДАННЫЕ ==========
     const commonManufacturers = [
         { name: "АО «ГМС Ливгидромаш»", category: "насосы, арматура", contacts: "sales@livgidromash.ru, +7 (48677) 2-00-57", site: "https://hms.ru" },
         { name: "Завод «МОЛМАШ»", category: "насосы, винтовые", contacts: "box@molmash.ru, +7(495) 775-18-03", site: "https://molmash.ru" },
@@ -118,7 +122,8 @@
         { name: "ПТПА (Пенза)", category: "арматура, задвижки", contacts: "info@ptpa.ru, +7 (8412) 49-80-80", site: "https://ptpa.ru" },
         { name: "ВЭМЗ", category: "электродвигатели", contacts: "vemz@vemz.ru", site: "https://vemz.ru" },
         { name: "Siemens", category: "электродвигатели", contacts: "sales.ru@siemens.com", site: "https://siemens.ru" },
-        { name: "ABB", category: "электродвигатели", contacts: "support@abb.ru", site: "https://abb.ru" }
+        { name: "ABB", category: "электродвигатели", contacts: "support@abb.ru", site: "https://abb.ru" },
+        { name: "WEG", category: "электродвигатели", contacts: "info@weg.net", site: "https://weg.net" }
     ];
     const certificates = [
         "✅ ТР ТС 010/2011 (о безопасности машин и оборудования)",
@@ -128,50 +133,83 @@
         "✅ Сертификат FDA (по запросу)"
     ];
 
-    // --------------------------------------------------------------
-    // 2. ДАННЫЕ ДЛЯ АРМАТУРЫ (образцы)
-    // --------------------------------------------------------------
+    // ========== 2. АРМАТУРА (полные данные) ==========
     let armatures = [
-        { id: "a1", name: "Клапан VFG-2R", manufacturer: "Ридан", type: "клапан", dn: "50", pn: "16", medium: "вода, пищевая", material: "чугун", certs: "ТР ТС 032, СГР", food: true, contact: "sales@ridan.ru" },
+        { id: "a1", name: "Клапан VFG-2R", manufacturer: "Ридан", type: "клапан", dn: "50", pn: "16", medium: "вода, пищевая", material: "чугун", certs: "ТР ТС 032, СГР (пищевая)", food: true, contact: "sales@ridan.ru" },
         { id: "a2", name: "Задвижка 30с41нж", manufacturer: "ПТПА", type: "задвижка", dn: "100", pn: "25", medium: "вода, пар", material: "сталь", certs: "ТР ТС 032", food: false, contact: "info@ptpa.ru" },
-        { id: "a3", name: "Кран шаровой AQUARIUS", manufacturer: "Угрешский завод", type: "кран", dn: "25", pn: "40", medium: "вода, газ", material: "латунь", certs: "ТР ТС 032", food: false, contact: "zakaz@ugresh.ru" }
+        { id: "a3", name: "Кран шаровой AQUARIUS", manufacturer: "Угрешский завод", type: "кран", dn: "25", pn: "40", medium: "вода, газ", material: "латунь", certs: "ТР ТС 032", food: false, contact: "zakaz@ugresh.ru" },
+        { id: "a4", name: "Регулятор DENDOR", manufacturer: "ЭНЕРГИЯ", type: "клапан", dn: "80", pn: "16", medium: "вода, пищевая", material: "нерж. сталь", certs: "ТР ТС 032, СГР", food: true, contact: "dendor@energia.ru" },
+        { id: "a5", name: "Затвор дисковый", manufacturer: "Композит (Курск)", type: "затвор", dn: "150", pn: "10", medium: "вода, химия", material: "сталь", certs: "ТР ТС 032", food: false, contact: "kompozit@mail.ru" }
     ];
-    let selectedValves = []; // для сравнения арматуры
+    let selectedValves = [];
 
-    // --------------------------------------------------------------
-    // 3. ДАННЫЕ ДЛЯ НАСОСОВ (производители)
-    // --------------------------------------------------------------
+    // ========== 3. НАСОСЫ (производители) ==========
     const pumpManufacturers = [
-        { id: "livgidromash", name: "ГМС Ливгидромаш", types: ["centrifugal","gear","screw"], flowMax: 1000, headMax: 150, flowMin:1, headMin:5, phone:"+7 (48677) 2-00-57", email:"sales@livgidromash.ru", catalog:"https://hms.ru/catalog/" },
-        { id: "molmash", name: "МОЛМАШ", types: ["screw","centrifugal","gear"], flowMax:30, headMax:60, flowMin:0.8, headMin:4, phone:"+7(495) 775-18-03", email:"box@molmash.ru", catalog:"https://molmash.ru/catalog" }
+        { id: "livgidromash", name: "АО «ГМС Ливгидромаш»", types: ["centrifugal","gear","screw"], flowMax:1000, headMax:150, flowMin:1, headMin:5, phone:"+7 (48677) 2-00-57", email:"sales@livgidromash.ru", catalog:"https://hms.ru/catalog/" },
+        { id: "nekrasovsky", name: "ОАО «Некрасовский Машзавод»", types: ["centrifugal","gear","rotary"], flowMax:50, headMax:80, flowMin:0.5, headMin:5, phone:"(48531) 4-16-66", email:"info@nmz.yaroslavl.ru", catalog:"http://nmz.yaroslavl.ru/production" },
+        { id: "molmash", name: "Завод «МОЛМАШ»", types: ["screw","centrifugal","gear"], flowMax:30, headMax:60, flowMin:0.8, headMin:4, phone:"+7(495) 775-18-03", email:"box@molmash.ru", catalog:"https://molmash.ru/catalog" },
+        { id: "pishmash", name: "ООО «Пищмашсервис»", types: ["centrifugal","screw","gear","rotary"], flowMax:100, headMax:100, flowMin:0.5, headMin:3, phone:"+7(495) 775-1800", email:"info@pmserv.com", catalog:"https://pmserv.com/catalog" }
     ];
     let selectedPumps = [];
 
-    // --------------------------------------------------------------
-    // 4. ДАННЫЕ ДЛЯ МОТОРОВ
-    // --------------------------------------------------------------
+    // ========== 4. ЭЛЕКТРОДВИГАТЕЛИ (полный массив) ==========
     let motorsDB = [
-        { manufacturer:"ВЭМЗ", model:"7AVER 160S2 ie2", power:15, speed:2920, ip:"IP55", mounting:"IM1081", L:678, H:433, D:42, note:"IE2" },
-        { manufacturer:"Siemens", model:"1LE1001-1DA2", power:15, speed:2955, ip:"IP55", mounting:"IM B3", L:610, H:369, D:42, note:"IE2" },
-        { manufacturer:"ABB", model:"M2QA 160 M2A", power:11, speed:2918, ip:"IP55", mounting:"IM B3", L:602, H:369, D:42, note:"IE2" },
-        { manufacturer:"ВЭМЗ", model:"5A200L6", power:30, speed:975, ip:"IP54", mounting:"IM1001", L:null, H:null, D:55, note:"" },
-        { manufacturer:"Siemens", model:"1LE1502-2AA4", power:37, speed:2950, ip:"IP55", mounting:"IM B3", L:770, H:470, D:55, note:"" }
+        // ВЭМЗ
+        { manufacturer:"ВЭМЗ", model:"5A80MA2", power:1.5, speed:2850, efficiency:80.0, cosphi:0.84, current:3.4, voltage:"380", ip:"IP54", mounting:"IM1001", ie:"", climate:"У3", mass:14, L:null, H:null, D:19 },
+        { manufacturer:"ВЭМЗ", model:"5A80MB2", power:2.2, speed:2850, efficiency:81.0, cosphi:0.85, current:4.9, voltage:"380", ip:"IP54", mounting:"IM1001", ie:"", climate:"У3", mass:15.5, L:null, H:null, D:19 },
+        { manufacturer:"ВЭМЗ", model:"5AMX112M2", power:7.5, speed:2895, efficiency:87.5, cosphi:0.89, current:14.6, voltage:"380", ip:"IP54", mounting:"IM1001", ie:"", climate:"У3", mass:148.5, L:null, H:null, D:28 },
+        { manufacturer:"ВЭМЗ", model:"7AVER 160S2 ie1", power:15, speed:2920, efficiency:89.4, cosphi:0.89, current:28.7, voltage:"380", ip:"IP55", mounting:"IM1081", ie:"IE1", climate:"У3", mass:98, L:678, H:433, D:42 },
+        { manufacturer:"ВЭМЗ", model:"7AVER 160S2 ie2", power:15, speed:2920, efficiency:91.3, cosphi:0.90, current:27.8, voltage:"380", ip:"IP55", mounting:"IM1081", ie:"IE2", climate:"У3", mass:104, L:678, H:433, D:42 },
+        { manufacturer:"ВЭМЗ", model:"5A80MA4", power:1.1, speed:1410, efficiency:73.0, cosphi:0.79, current:2.9, voltage:"380", ip:"IP54", mounting:"IM1001", ie:"", climate:"У3", mass:13, L:null, H:null, D:19 },
+        { manufacturer:"ВЭМЗ", model:"5A80MB4", power:1.5, speed:1410, efficiency:75.0, cosphi:0.81, current:3.8, voltage:"380", ip:"IP54", mounting:"IM1001", ie:"", climate:"У3", mass:14.7, L:null, H:null, D:19 },
+        { manufacturer:"ВЭМЗ", model:"5AMX112M4", power:5.5, speed:1440, efficiency:86.0, cosphi:0.83, current:11.7, voltage:"380", ip:"IP54", mounting:"IM1001", ie:"", climate:"У3", mass:48.5, L:null, H:null, D:28 },
+        { manufacturer:"ВЭМЗ", model:"7AVER 160M4 ie2", power:18.5, speed:1450, efficiency:92.2, cosphi:0.82, current:37.2, voltage:"380", ip:"IP55", mounting:"IM1081", ie:"IE2", climate:"У3", mass:131, L:678, H:433, D:42 },
+        { manufacturer:"ВЭМЗ", model:"5AM250S4", power:75, speed:1485, efficiency:94.3, cosphi:0.85, current:142, voltage:"380", ip:"IP54", mounting:"IM1001", ie:"", climate:"У3", mass:480, L:null, H:null, D:65 },
+        { manufacturer:"ВЭМЗ", model:"5A200L6", power:30, speed:975, efficiency:90.5, cosphi:0.84, current:60, voltage:"380", ip:"IP54", mounting:"IM1001", ie:"", climate:"У3", mass:280, L:null, H:null, D:55 },
+        { manufacturer:"ВЭМЗ", model:"BA80MA2", power:1.5, speed:2850, efficiency:81.5, cosphi:0.85, current:3.3, voltage:"380", ip:"IP54", mounting:"IM1081", ie:"", climate:"Т2", mass:38, L:null, H:null, D:19 },
+        { manufacturer:"ВЭМЗ", model:"BA112M2", power:7.5, speed:2900, efficiency:88.0, cosphi:0.88, current:14.7, voltage:"380", ip:"IP54", mounting:"IM1081", ie:"", climate:"Т2", mass:179.5, L:null, H:null, D:28 },
+        { manufacturer:"ВЭМЗ", model:"5AH160S4/16НЛБ", power:3.55, speed:1425, efficiency:80, cosphi:0.68, current:10, voltage:"380", ip:"IP10", mounting:"IM3001", ie:"", climate:"УХЛ4", mass:110, L:null, H:null, D:32 },
+        { manufacturer:"ВЭМЗ", model:"АИР180М4СН", power:30, speed:1470, efficiency:91.5, cosphi:0.87, current:57.5, voltage:"380", ip:"IP54", mounting:"IM1081", ie:"", climate:"У3", mass:190, L:null, H:null, D:48 },
+        { manufacturer:"ВЭМЗ", model:"5A80MA2Ж", power:1.5, speed:2850, efficiency:80.0, cosphi:0.84, current:3.4, voltage:"380", ip:"IP54", mounting:"IM2021", ie:"", climate:"Т2", mass:15.3, L:null, H:null, D:19 },
+        // Siemens
+        { manufacturer:"Siemens", model:"1LE1002-0BA2", power:0.18, speed:2850, efficiency:73.7, cosphi:0.64, current:0.56, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE1", climate:"У3", mass:5, L:270, H:180, D:11 },
+        { manufacturer:"Siemens", model:"1LE1002-0BA3", power:0.25, speed:2835, efficiency:77.5, cosphi:0.71, current:0.66, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE1", climate:"У3", mass:5.5, L:270, H:180, D:11 },
+        { manufacturer:"Siemens", model:"1LE1002-0DA2", power:0.75, speed:2805, efficiency:81.2, cosphi:0.75, current:1.8, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE1", climate:"У3", mass:11, L:350, H:190, D:19 },
+        { manufacturer:"Siemens", model:"1LE1002-1AA4", power:3, speed:2900, efficiency:86.0, cosphi:0.88, current:5.95, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE1", climate:"У3", mass:32, L:380, H:237, D:28 },
+        { manufacturer:"Siemens", model:"1LE1002-1CA1", power:7.5, speed:2925, efficiency:88.0, cosphi:0.89, current:13.9, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE1", climate:"У3", mass:62, L:500, H:296, D:38 },
+        { manufacturer:"Siemens", model:"1LE1001-1DA2", power:15, speed:2955, efficiency:90.3, cosphi:0.90, current:27, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE2", climate:"У3", mass:75, L:610, H:369, D:42 },
+        { manufacturer:"Siemens", model:"1LE1501-1DB2", power:11, speed:1460, efficiency:89.2, cosphi:0.83, current:22.5, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE2", climate:"У3", mass:87, L:602, H:369, D:42 },
+        { manufacturer:"Siemens", model:"1LE1502-2AA4", power:37, speed:2950, efficiency:92.0, cosphi:0.88, current:67, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE1", climate:"У3", mass:230, L:770, H:470, D:55 },
+        { manufacturer:"Siemens", model:"1LE5503-3AA6", power:250, speed:2986, efficiency:95.8, cosphi:0.87, current:435, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE3", climate:"У3", mass:1310, L:1190, H:680, D:80 },
+        // ABB
+        { manufacturer:"ABB", model:"M2VA 56 A", power:0.09, speed:2820, efficiency:59.8, cosphi:0.69, current:0.32, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"", climate:"У3", mass:3.2, L:197, H:159, D:9 },
+        { manufacturer:"ABB", model:"M2VA 80 A", power:0.75, speed:2870, efficiency:81.2, cosphi:0.75, current:1.8, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"", climate:"У3", mass:9, L:265, H:190, D:19 },
+        { manufacturer:"ABB", model:"M2AA 90 L", power:2.2, speed:2885, efficiency:83.6, cosphi:0.87, current:4.37, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"", climate:"У3", mass:22, L:307, H:217, D:24 },
+        { manufacturer:"ABB", model:"M3AA 160 M", power:11, speed:1470, efficiency:91.5, cosphi:0.83, current:21, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"IE2", climate:"У3", mass:94, L:602, H:369, D:42 },
+        { manufacturer:"ABB", model:"M2CA 315 SA", power:110, speed:2982, efficiency:95.1, cosphi:0.86, current:194, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"", climate:"У3", mass:580, L:1110, H:680, D:80 },
+        { manufacturer:"ABB", model:"M2QA 160 M2A", power:11, speed:2918, efficiency:90.0, cosphi:0.91, current:20.4, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"", climate:"У3", mass:112, L:602, H:369, D:42 },
+        { manufacturer:"ABB", model:"M2QA 200 L2A", power:30, speed:2950, efficiency:91.2, cosphi:0.91, current:54, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"", climate:"У3", mass:235, L:770, H:470, D:55 },
+        { manufacturer:"ABB", model:"M2BAT 280 SMA", power:75, speed:2970, efficiency:94.0, cosphi:0.88, current:137, voltage:"400", ip:"IP55", mounting:"IM B3", ie:"", climate:"У3", mass:707, L:875, H:610, D:75 },
+        // WEG
+        { manufacturer:"WEG", model:"OD 53", power:0.18, speed:2750, efficiency:null, cosphi:null, current:0.58, voltage:"230/400", ip:"IP54", mounting:"IM B3", ie:"", climate:"У3", mass:null, L:null, H:null, D:9 },
+        { manufacturer:"WEG", model:"OD 73", power:0.75, speed:1410, efficiency:null, cosphi:null, current:2.1, voltage:"230/400", ip:"IP54", mounting:"IM B3", ie:"", climate:"У3", mass:null, L:238, H:176, D:14 },
+        { manufacturer:"WEG", model:"OD 83", power:1.5, speed:1420, efficiency:null, cosphi:null, current:3.8, voltage:"230/400", ip:"IP54", mounting:"IM B3", ie:"", climate:"У3", mass:null, L:265, H:190, D:19 },
+        { manufacturer:"WEG", model:"OCG 63", power:1.2, speed:1400, efficiency:null, cosphi:null, current:7.8, voltage:"230", ip:"IP54", mounting:"IM B3", ie:"", climate:"У3", mass:20, L:205, H:171, D:11 },
+        { manufacturer:"WEG", model:"EP 133", power:0.17, speed:3000, efficiency:null, cosphi:null, current:1.2, voltage:"180 DC", ip:"IP22", mounting:"IM B3", ie:"", climate:"У3", mass:7.5, L:150, H:120, D:9 },
+        { manufacturer:"WEG", model:"ODG 63", power:0.37, speed:1380, efficiency:null, cosphi:null, current:1.1, voltage:"230/400", ip:"IP54", mounting:"IM B3", ie:"", climate:"У3", mass:null, L:205, H:171, D:11 },
+        { manufacturer:"WEG", model:"OCG 71", power:1.8, speed:1410, efficiency:null, cosphi:null, current:11.2, voltage:"230", ip:"IP54", mounting:"IM B3", ie:"", climate:"У3", mass:25, L:238, H:176, D:14 }
     ];
     let selectedMotors = [];
 
-    // --------------------------------------------------------------
-    // 5. ОБЩИЕ ФУНКЦИИ ДЛЯ PDF (экспорт любого HTML-элемента)
-    // --------------------------------------------------------------
+    // ========== 5. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
     async function exportToPDF(elementId, filename) {
         const element = document.getElementById(elementId);
-        if (!element || element.innerHTML.trim() === "") { alert("Нет данных для экспорта"); return; }
+        if (!element || element.innerHTML.trim() === "" || element.innerHTML.includes("Нет выбранных")) { alert("Нет данных для экспорта"); return; }
         const opt = { margin: [0.5,0.5,0.5,0.5], filename: filename, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
         html2pdf().set(opt).from(element).save();
     }
 
-    // --------------------------------------------------------------
-    // 6. АРМАТУРА: поиск аналогов и сравнение
-    // --------------------------------------------------------------
+    // ========== 6. АРМАТУРА ==========
     function findValvesAnalog() {
         const type = document.getElementById('analogType').value.trim().toLowerCase();
         const dn = document.getElementById('analogDn').value.trim();
@@ -181,7 +219,10 @@
         let results = armatures.filter(a => (!type || a.type.toLowerCase().includes(type)) && (!dn || a.dn === dn) && (!pn || a.pn === pn) && (!medium || a.medium.toLowerCase().includes(medium)) && (!needFood || a.food === true));
         const container = document.getElementById('analogResultsValves');
         if(results.length===0) { container.innerHTML = '<p>Аналогов не найдено</p>'; return; }
-        container.innerHTML = results.map(a => `<div class="arm-item"><strong>${a.name}</strong> (${a.manufacturer})<br>${a.type} | DN${a.dn} | PN${a.pn}<br>Среда: ${a.medium}<br>${a.food?'✅ Пищевой сертификат':'❌'}<br><button onclick="addValveToCompare('${a.id}')">➕ Сравнить</button></div>`).join('');
+        container.innerHTML = results.map(a => `<div class="arm-item"><strong>${a.name}</strong> (${a.manufacturer})<br>${a.type} | DN${a.dn} | PN${a.pn}<br>Среда: ${a.medium}<br>${a.food?'✅ Пищевой сертификат':'❌'}<br>
+            <button onclick="addValveToCompare('${a.id}')">➕ Сравнить</button>
+            <button onclick="createRequestFromValve('${a.id}')">📝 Запрос</button>
+        </div>`).join('');
     }
     function addValveToCompare(id) {
         const valve = armatures.find(a=>a.id===id);
@@ -200,22 +241,32 @@
         html += '</table>';
         container.innerHTML = html;
     }
-    window.addValveToCompare = addValveToCompare;
-    window.removeValveFromCompare = removeValveFromCompare;
+    function createRequestFromValve(id) {
+        const valve = armatures.find(a => a.id === id);
+        if(!valve) return;
+        document.getElementById('orgName').value = "ООО (ваша компания)";
+        document.getElementById('contactName').value = "Инженер";
+        document.getElementById('emailReq').value = "ваш_email@example.com";
+        document.getElementById('phoneReq').value = "+7";
+        const reqText = `Трубопроводная арматура:\n${valve.name} (${valve.manufacturer})\nТип: ${valve.type}\nDN ${valve.dn}, PN ${valve.pn} бар\nСреда: ${valve.medium}\nМатериал: ${valve.material}\nСертификаты: ${valve.certs}\nПищевой допуск: ${valve.food ? 'Да' : 'Нет'}\nКонтакты производителя: ${valve.contact}\n\nПросим коммерческое предложение и наличие.`;
+        document.getElementById('productReq').value = reqText;
+        document.querySelector('.tab-btn[data-tab="common"]').click();
+        alert("Форма заявки заполнена. Проверьте данные и нажмите 'Отправить запрос'.");
+    }
 
-    // --------------------------------------------------------------
-    // 7. НАСОСЫ: подбор и сравнение
-    // --------------------------------------------------------------
+    // ========== 7. НАСОСЫ ==========
     function findPumpsAnalog() {
         const type = document.getElementById('pumpType').value;
         let flow = parseFloat(document.getElementById('flow').value);
         let head = parseFloat(document.getElementById('head').value);
         if(isNaN(flow)||isNaN(head)) { document.getElementById('analogResultPumps').innerHTML = '⚠️ Введите числа'; return; }
         const suitable = pumpManufacturers.filter(m => m.types.includes(type) && flow>=m.flowMin && flow<=m.flowMax && head>=m.headMin && head<=m.headMax);
-        const typeNames = { centrifugal:'центробежный', screw:'винтовой', gear:'шестеренный' };
         const container = document.getElementById('analogResultPumps');
         if(suitable.length===0) { container.innerHTML = '🧐 Нет точных аналогов. Обратитесь к производителям.'; return; }
-        container.innerHTML = suitable.map(m => `<div class="arm-item"><b>${m.name}</b><br>📞 ${m.phone}<br>✉️ ${m.email}<br><button onclick="addPumpToCompare('${m.id}')">➕ Сравнить</button></div>`).join('');
+        container.innerHTML = suitable.map(m => `<div class="arm-item"><b>${m.name}</b><br>📞 ${m.phone}<br>✉️ ${m.email}<br>
+            <button onclick="addPumpToCompare('${m.id}')">➕ Сравнить</button>
+            <button onclick="createRequestFromPump('${m.id}')">📝 Запрос</button>
+        </div>`).join('');
     }
     function addPumpToCompare(id) {
         const pump = pumpManufacturers.find(p=>p.id===id);
@@ -236,24 +287,46 @@
         html += `</table>`;
         container.innerHTML = html;
     }
-    window.addPumpToCompare = addPumpToCompare;
-    window.removePumpFromCompare = removePumpFromCompare;
+    function createRequestFromPump(id) {
+        const pump = pumpManufacturers.find(p => p.id === id);
+        if(!pump) return;
+        document.getElementById('orgName').value = "ООО (ваша компания)";
+        document.getElementById('contactName').value = "Инженер";
+        document.getElementById('emailReq').value = "ваш_email@example.com";
+        document.getElementById('phoneReq').value = "+7";
+        const reqText = `Насосное оборудование:\nПроизводитель: ${pump.name}\nТипы: ${pump.types.join(', ')}\nПодача: до ${pump.flowMax} м³/ч, напор: до ${pump.headMax} м\nКонтакты: ${pump.phone}, ${pump.email}\nКаталог: ${pump.catalog}\n\nПросим подобрать аналог по нашим параметрам (подача и напор указаны в фильтре) и прислать КП.`;
+        document.getElementById('productReq').value = reqText;
+        document.querySelector('.tab-btn[data-tab="common"]').click();
+        alert("Форма заявки заполнена. Проверьте данные и нажмите 'Отправить запрос'.");
+    }
 
-    // --------------------------------------------------------------
-    // 8. МОТОРЫ: поиск и сравнение
-    // --------------------------------------------------------------
+    // ========== 8. ЭЛЕКТРОДВИГАТЕЛИ ==========
     function findMotors() {
         const power = parseFloat(document.getElementById('motorPower').value);
         const speed = parseFloat(document.getElementById('motorSpeed').value);
         const ip = document.getElementById('motorIp').value;
         const mounting = document.getElementById('motorMounting').value.trim();
+        const climate = document.getElementById('motorClimate').value;
         if(isNaN(power)||isNaN(speed)) { alert("Введите мощность и обороты"); return; }
         let results = motorsDB.filter(m => Math.abs(m.power - power)/power <= 0.1 && Math.abs(m.speed - speed)/speed <= 0.05);
         if(ip) results = results.filter(m => m.ip === ip);
         if(mounting) results = results.filter(m => m.mounting && m.mounting.includes(mounting));
+        if(climate) results = results.filter(m => m.climate === climate);
         const tbody = document.getElementById('motorTableBody');
-        if(results.length===0) { tbody.innerHTML = '<tr><td colspan="9">Нет аналогов</td></tr>'; return; }
-        tbody.innerHTML = results.map((m,idx) => `<tr data-idx="${idx}"><td>${m.manufacturer}</td><td>${m.model}</td><td>${m.power}</td><td>${m.speed}</td><td>${m.ip||'—'}</td><td>${m.mounting||'—'}</td><td>${m.L||'—'}</td><td>${m.H||'—'}</td><td>${m.D||'—'}</td><td><button onclick="addMotorToCompare(${idx})">➕ Сравнить</button></td></tr>`).join('');
+        if(results.length===0) { tbody.innerHTML = '<tr><td colspan="11">Нет аналогов</td></tr>'; return; }
+        tbody.innerHTML = results.map((m,idx) => `<tr data-idx="${idx}">
+            <td>${m.manufacturer}</td>
+            <td>${m.model}</td>
+            <td>${m.power}</td>
+            <td>${m.speed}</td>
+            <td>${m.ip||'—'}</td>
+            <td>${m.mounting||'—'}</td>
+            <td>${m.L||'—'}</td>
+            <td>${m.H||'—'}</td>
+            <td>${m.D||'—'}</td>
+            <td>${m.climate||'—'}</td>
+            <td><button onclick="addMotorToCompare(${idx})">➕ Сравнить</button> <button onclick="createRequestFromMotor(${idx})">📝 Запрос</button></td>
+        </tr>`).join('');
         window.currentMotorResults = results;
     }
     function addMotorToCompare(idx) {
@@ -276,17 +349,27 @@
         html += `<tr><td>L (мм)</td>${selectedMotors.map(m=>`<td>${m.L||'—'}</td>`).join('')}</tr>`;
         html += `<tr><td>H (мм)</td>${selectedMotors.map(m=>`<td>${m.H||'—'}</td>`).join('')}</tr>`;
         html += `<tr><td>D (мм)</td>${selectedMotors.map(m=>`<td>${m.D||'—'}</td>`).join('')}</tr>`;
+        html += `<tr><td>Климат</td>${selectedMotors.map(m=>`<td>${m.climate||'—'}</td>`).join('')}</tr>`;
         html += `</table>`;
         container.innerHTML = html;
     }
-    window.addMotorToCompare = addMotorToCompare;
-    window.removeMotorFromCompare = removeMotorFromCompare;
+    function createRequestFromMotor(idx) {
+        if(!window.currentMotorResults) return;
+        const motor = window.currentMotorResults[idx];
+        document.getElementById('orgName').value = "ООО (ваша компания)";
+        document.getElementById('contactName').value = "Инженер";
+        document.getElementById('emailReq').value = "ваш_email@example.com";
+        document.getElementById('phoneReq').value = "+7";
+        const reqText = `Электродвигатель:\nПроизводитель: ${motor.manufacturer}\nМодель: ${motor.model}\nМощность: ${motor.power} кВт\nСкорость: ${motor.speed} об/мин\nIP: ${motor.ip || '—'}\nМонтаж: ${motor.mounting || '—'}\nКлимат: ${motor.climate || '—'}\nГабариты: L=${motor.L||'?'} H=${motor.H||'?'} D=${motor.D||'?'}\n\nПросим коммерческое предложение и срок поставки.`;
+        document.getElementById('productReq').value = reqText;
+        document.querySelector('.tab-btn[data-tab="common"]').click();
+        alert("Форма заявки заполнена. Проверьте данные и нажмите 'Отправить запрос'.");
+    }
 
-    // --------------------------------------------------------------
-    // 9. ОТПРАВКА ЗАПРОСА (Email через Google Apps Script)
-    // --------------------------------------------------------------
-    // ВАЖНО: замените URL на свой после создания скрипта (см. инструкцию ниже)
-    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxLbkekVkJJ9Y39HqAdQcJoQJqqSeBDo_KZ0qC3NjakdX5_gxkuRD2TvRfeKBJaHd5b/exec"; 
+    // ========== 9. ОТПРАВКА ЗАЯВКИ (Google Apps Script) ==========
+    // ⚠️ ЗАМЕНИТЕ НА ВАШ РЕАЛЬНЫЙ URL после настройки скрипта
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/
+AKfycbxLbkekVkJJ9Y39HqAdQcJoQJqqSeBDo_KZ0qC3NjakdX5_gxkuRD2TvRfeKBJaHd5b/exec";
 
     async function sendRequestToEmail() {
         const org = document.getElementById('orgName').value.trim();
@@ -300,8 +383,7 @@
         statusDiv.style.display = 'block';
         statusDiv.innerHTML = "⏳ Отправка...";
         try {
-            const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-            // при mode: 'no-cors' мы не можем прочитать ответ, но запрос уйдёт
+            await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
             statusDiv.innerHTML = "✅ Запрос отправлен! Мы свяжемся с вами.";
             setTimeout(()=>statusDiv.style.display='none', 3000);
         } catch(e) {
@@ -309,9 +391,7 @@
         }
     }
 
-    // --------------------------------------------------------------
-    // 10. ОТРИСОВКА ОБЩИХ ПРОИЗВОДИТЕЛЕЙ И СЕРТИФИКАТОВ
-    // --------------------------------------------------------------
+    // ========== 10. ОБЩИЕ ПРОИЗВОДИТЕЛИ И СЕРТИФИКАТЫ ==========
     function renderCommonManufacturers() {
         const container = document.getElementById('commonManufacturersList');
         container.innerHTML = commonManufacturers.map(m => `<div class="man-card"><strong>${m.name}</strong><br>Категории: ${m.category}<br>Контакты: ${m.contacts}<br><a href="${m.site}" target="_blank">Сайт</a></div>`).join('');
@@ -321,9 +401,7 @@
         container.innerHTML = certificates.map(c => `<div class="badge" style="background:#e9f3ef;">${c}</div>`).join('');
     }
 
-    // --------------------------------------------------------------
-    // 11. ИНИЦИАЛИЗАЦИЯ ВКЛАДОК И ОБРАБОТЧИКОВ
-    // --------------------------------------------------------------
+    // ========== 11. ИНИЦИАЛИЗАЦИЯ И ОБРАБОТЧИКИ ==========
     function initTabs() {
         const btns = document.querySelectorAll('.tab-btn');
         const contents = document.querySelectorAll('.tab-content');
@@ -341,30 +419,24 @@
         });
     }
 
-    // Кнопки экспорта PDF
     document.getElementById('exportValvesPdfBtn')?.addEventListener('click', ()=>exportToPDF('compareValvesTable', 'valves_comparison.pdf'));
     document.getElementById('exportPumpsPdfBtn')?.addEventListener('click', ()=>exportToPDF('comparePumpsTable', 'pumps_comparison.pdf'));
     document.getElementById('exportMotorsPdfBtn')?.addEventListener('click', ()=>exportToPDF('compareMotorsTable', 'motors_comparison.pdf'));
-
-    // Поиск
     document.getElementById('searchAnalogBtnValves')?.addEventListener('click', findValvesAnalog);
     document.getElementById('findAnalogBtnPumps')?.addEventListener('click', findPumpsAnalog);
     document.getElementById('searchMotorBtn')?.addEventListener('click', findMotors);
     document.getElementById('sendRequestBtn')?.addEventListener('click', sendRequestToEmail);
 
-    // PWA установка
+    // PWA
     let deferredPrompt;
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('installPwaBtn').style.display = 'block'; });
     document.getElementById('installPwaBtn')?.addEventListener('click', () => { if(deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>document.getElementById('installPwaBtn').style.display='none'); } else alert("Установка через меню браузера"); });
-
-    // Service Worker регистрация
     if('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e=>console.log(e)); }
 
-    // Старт
     renderCommonManufacturers();
     renderCertificates();
     initTabs();
-    findValvesAnalog(); // предзаполним
+    findValvesAnalog();
     findPumpsAnalog();
     findMotors();
 </script>
