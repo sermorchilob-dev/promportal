@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Промышленный портал: арматура, насосы, моторы</title>
+    <meta name="theme-color" content="#1e3a8a">
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <!-- Подключаем html2pdf для экспорта -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-GsLlZN/3F2ErC5ifS5QtgpiJtWd43JWSuIgh7mbzZ8zBps+dvLusV+eNQATqgA/HdeKFVgA5v3S/cIrLF7QnIg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: system-ui, 'Segoe UI', sans-serif; background: #f4f7fc; color: #1e293b; padding: 0 0 2rem 0; }
+        .app-header { background: #0f172a; color: white; padding: 1rem 1.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+        .app-header h1 { font-size: 1.5rem; display: flex; align-items: center; gap: 8px; }
+        .install-btn { background: #2dd4bf; color: #0f172a; border: none; padding: 0.4rem 1rem; border-radius: 40px; font-weight: bold; cursor: pointer; font-size: 0.8rem; display: none; }
+        .tabs { display: flex; flex-wrap: wrap; background: white; border-bottom: 1px solid #cbd5e1; padding: 0 1rem; gap: 0.25rem; }
+        .tab-btn { background: none; border: none; padding: 0.8rem 1.2rem; font-size: 0.9rem; font-weight: 500; cursor: pointer; color: #475569; transition: 0.2s; border-radius: 8px 8px 0 0; }
+        .tab-btn.active { color: #1e3a8a; background: #eef2ff; border-bottom: 3px solid #1e3a8a; }
+        .tab-content { display: none; padding: 1.5rem; background: white; margin: 1rem; border-radius: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .tab-content.active { display: block; }
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .arm-item, .man-card { background: #f8fafc; border-left: 4px solid #3b82f6; padding: 1rem; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); margin-bottom: 0.5rem; }
+        .badge { display: inline-block; background: #e2e8f0; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.7rem; margin: 0.2rem 0.2rem 0 0; }
+        .food-badge { background: #10b981; color: white; }
+        button { background: #1e3a8a; color: white; border: none; padding: 0.4rem 1rem; border-radius: 40px; cursor: pointer; font-size: 0.8rem; margin: 0.3rem 0.2rem; transition: 0.1s; }
+        button.secondary { background: #475569; }
+        button.danger { background: #b91c1c; }
+        input, select, textarea { width: 100%; padding: 0.6rem; margin: 0.4rem 0 0.8rem; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 0.9rem; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 0.5rem; }
+        .form-row > div { flex: 1; }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { border: 1px solid #cbd5e1; padding: 0.6rem; text-align: left; vertical-align: top; }
+        th { background: #f1f5f9; }
+        .compare-table td { font-size: 0.85rem; }
+        @media (max-width: 640px) { .tabs { padding: 0 0.5rem; } .tab-btn { padding: 0.6rem 0.9rem; } .tab-content { padding: 1rem; margin: 0.5rem; } }
+        .result-area { background: #f0f6f4; border-radius: 20px; padding: 1rem; margin-top: 1rem; font-family: monospace; font-size: 0.85rem; border: 1px solid #d0e2dc; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<div class="app-header">
+    <h1>🏭 Промышленный портал <span style="font-size:0.8rem;">арматура | насосы | моторы</span></h1>
+    <button id="installPwaBtn" class="install-btn">📲 Установить приложение</button>
+</div>
+<div class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="valves">🔧 Арматура</button>
+    <button class="tab-btn" data-tab="pumps">💧 Насосы</button>
+    <button class="tab-btn" data-tab="motors">⚡ Электродвигатели</button>
+    <button class="tab-btn" data-tab="common">🌐 Общие производители</button>
+</div>
+
+<!-- ===================== АРМАТУРА ===================== -->
+<div id="valves" class="tab-content active">
+    <h3>Трубопроводная арматура</h3>
+    <div class="form-row">
+        <div><label>Тип</label><input type="text" id="analogType" placeholder="клапан/задвижка/кран"></div>
+        <div><label>DN</label><input type="text" id="analogDn" placeholder="15, 25, 50..."></div>
+        <div><label>PN (бар)</label><input type="text" id="analogPn" placeholder="16, 25"></div>
+        <div><label>Среда</label><input type="text" id="analogMedium" placeholder="пищевая, вода"></div>
+        <div><label>Пищевой сертификат?</label><select id="foodCertReq"><option value="0">Не важно</option><option value="1">Только с СГР</option></select></div>
+        <div><button id="searchAnalogBtnValves">🔍 Найти аналоги</button></div>
+    </div>
+    <div id="analogResultsValves" class="card-grid"></div>
+    <div id="compareValvesContainer" style="margin-top:2rem;"><h4>Сравнение арматуры</h4><div id="compareValvesTable"></div><button id="exportValvesPdfBtn" class="secondary">📄 Экспорт сравнения в PDF</button></div>
+</div>
+
+<!-- ===================== НАСОСЫ ===================== -->
+<div id="pumps" class="tab-content">
+    <h3>Насосы для пищевой промышленности</h3>
+    <div class="form-row">
+        <div><label>Тип насоса</label><select id="pumpType"><option value="centrifugal">Центробежный</option><option value="screw">Винтовой</option><option value="gear">Шестеренный</option></select></div>
+        <div><label>Подача (м³/ч)</label><input type="number" id="flow" value="15"></div>
+        <div><label>Напор (м)</label><input type="number" id="head" value="35"></div>
+        <div><label>Среда</label><input type="text" id="mediumPump" placeholder="молоко, сироп"></div>
+        <div><button id="findAnalogBtnPumps">🔍 Подобрать насос</button></div>
+    </div>
+    <div id="analogResultPumps" class="result-area"></div>
+    <div id="comparePumpsContainer" style="margin-top:2rem;"><h4>Сравнение насосов</h4><div id="comparePumpsTable"></div><button id="exportPumpsPdfBtn" class="secondary">📄 Экспорт сравнения в PDF</button></div>
+</div>
+
+<!-- ===================== ЭЛЕКТРОДВИГАТЕЛИ ===================== -->
+<div id="motors" class="tab-content">
+    <h3>Электродвигатели (аналоги + габариты)</h3>
+    <div class="form-row">
+        <div><label>Мощность (кВт)</label><input type="number" id="motorPower" value="15"></div>
+        <div><label>Об/мин</label><input type="number" id="motorSpeed" value="1500"></div>
+        <div><label>IP</label><select id="motorIp"><option value="">Любой</option><option>IP54</option><option>IP55</option></select></div>
+        <div><label>Монтаж</label><input type="text" id="motorMounting" placeholder="IM B3"></div>
+        <div><button id="searchMotorBtn">🔍 Найти моторы</button></div>
+    </div>
+    <div class="table-wrapper" style="overflow-x:auto;"><table id="motorTable"><thead><tr><th>Производитель</th><th>Модель</th><th>кВт</th><th>об/мин</th><th>IP</th><th>Монтаж</th><th>L мм</th><th>H мм</th><th>D мм</th></tr></thead><tbody id="motorTableBody"><tr><td colspan="9">Нажмите "Найти"</td></tr></tbody></table></div>
+    <div id="compareMotorsContainer" style="margin-top:2rem;"><h4>Сравнение двигателей</h4><div id="compareMotorsTable"></div><button id="exportMotorsPdfBtn" class="secondary">📄 Экспорт сравнения в PDF</button></div>
+</div>
+
+<!-- ===================== ОБЩИЕ ПРОИЗВОДИТЕЛИ ===================== -->
+<div id="common" class="tab-content">
+    <h3>🌍 Российские производители (арматура, насосы, моторы)</h3>
+    <div class="card-grid" id="commonManufacturersList"></div>
+    <div style="margin-top:2rem;"><h3>📜 Сертификаты для пищевой промышленности</h3><div id="certificatesList"></div></div>
+    <!-- Единая форма запроса КП -->
+    <h3>✉️ Запрос коммерческого предложения</h3>
+    <div class="form-row"><div><label>Организация</label><input id="orgName" placeholder="ООО Молзавод"></div><div><label>Контакт</label><input id="contactName" placeholder="Иванов Иван"></div></div>
+    <div class="form-row"><div><label>Email</label><input id="emailReq" type="email" placeholder="zakaz@example.ru"></div><div><label>Телефон</label><input id="phoneReq" placeholder="+7"></div></div>
+    <div><label>Требования к оборудованию</label><textarea id="productReq" rows="3" placeholder="Напишите, что нужно..."></textarea></div>
+    <button id="sendRequestBtn">📩 Отправить запрос (сохранить и отправить на email)</button>
+    <div id="requestStatus" class="result-area" style="display:none;"></div>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // 1. ОБЩИЕ ДАННЫЕ (производители, сертификаты, настройки)
+    // --------------------------------------------------------------
+    const commonManufacturers = [
+        { name: "АО «ГМС Ливгидромаш»", category: "насосы, арматура", contacts: "sales@livgidromash.ru, +7 (48677) 2-00-57", site: "https://hms.ru" },
+        { name: "Завод «МОЛМАШ»", category: "насосы, винтовые", contacts: "box@molmash.ru, +7(495) 775-18-03", site: "https://molmash.ru" },
+        { name: "Ридан", category: "арматура", contacts: "sales@ridan.ru, 8-800-775-66-05", site: "https://ridan.ru" },
+        { name: "ПТПА (Пенза)", category: "арматура, задвижки", contacts: "info@ptpa.ru, +7 (8412) 49-80-80", site: "https://ptpa.ru" },
+        { name: "ВЭМЗ", category: "электродвигатели", contacts: "vemz@vemz.ru", site: "https://vemz.ru" },
+        { name: "Siemens", category: "электродвигатели", contacts: "sales.ru@siemens.com", site: "https://siemens.ru" },
+        { name: "ABB", category: "электродвигатели", contacts: "support@abb.ru", site: "https://abb.ru" }
+    ];
+    const certificates = [
+        "✅ ТР ТС 010/2011 (о безопасности машин и оборудования)",
+        "✅ Гигиеническое заключение / СЭЗ для пищевых сред",
+        "✅ ТР ТС 004/2011 (низковольтное оборудование)",
+        "✅ ТР ЕАЭС 037/2016 (ограничение опасных веществ)",
+        "✅ Сертификат FDA (по запросу)"
+    ];
+
+    // --------------------------------------------------------------
+    // 2. ДАННЫЕ ДЛЯ АРМАТУРЫ (образцы)
+    // --------------------------------------------------------------
+    let armatures = [
+        { id: "a1", name: "Клапан VFG-2R", manufacturer: "Ридан", type: "клапан", dn: "50", pn: "16", medium: "вода, пищевая", material: "чугун", certs: "ТР ТС 032, СГР", food: true, contact: "sales@ridan.ru" },
+        { id: "a2", name: "Задвижка 30с41нж", manufacturer: "ПТПА", type: "задвижка", dn: "100", pn: "25", medium: "вода, пар", material: "сталь", certs: "ТР ТС 032", food: false, contact: "info@ptpa.ru" },
+        { id: "a3", name: "Кран шаровой AQUARIUS", manufacturer: "Угрешский завод", type: "кран", dn: "25", pn: "40", medium: "вода, газ", material: "латунь", certs: "ТР ТС 032", food: false, contact: "zakaz@ugresh.ru" }
+    ];
+    let selectedValves = []; // для сравнения арматуры
+
+    // --------------------------------------------------------------
+    // 3. ДАННЫЕ ДЛЯ НАСОСОВ (производители)
+    // --------------------------------------------------------------
+    const pumpManufacturers = [
+        { id: "livgidromash", name: "ГМС Ливгидромаш", types: ["centrifugal","gear","screw"], flowMax: 1000, headMax: 150, flowMin:1, headMin:5, phone:"+7 (48677) 2-00-57", email:"sales@livgidromash.ru", catalog:"https://hms.ru/catalog/" },
+        { id: "molmash", name: "МОЛМАШ", types: ["screw","centrifugal","gear"], flowMax:30, headMax:60, flowMin:0.8, headMin:4, phone:"+7(495) 775-18-03", email:"box@molmash.ru", catalog:"https://molmash.ru/catalog" }
+    ];
+    let selectedPumps = [];
+
+    // --------------------------------------------------------------
+    // 4. ДАННЫЕ ДЛЯ МОТОРОВ
+    // --------------------------------------------------------------
+    let motorsDB = [
+        { manufacturer:"ВЭМЗ", model:"7AVER 160S2 ie2", power:15, speed:2920, ip:"IP55", mounting:"IM1081", L:678, H:433, D:42, note:"IE2" },
+        { manufacturer:"Siemens", model:"1LE1001-1DA2", power:15, speed:2955, ip:"IP55", mounting:"IM B3", L:610, H:369, D:42, note:"IE2" },
+        { manufacturer:"ABB", model:"M2QA 160 M2A", power:11, speed:2918, ip:"IP55", mounting:"IM B3", L:602, H:369, D:42, note:"IE2" },
+        { manufacturer:"ВЭМЗ", model:"5A200L6", power:30, speed:975, ip:"IP54", mounting:"IM1001", L:null, H:null, D:55, note:"" },
+        { manufacturer:"Siemens", model:"1LE1502-2AA4", power:37, speed:2950, ip:"IP55", mounting:"IM B3", L:770, H:470, D:55, note:"" }
+    ];
+    let selectedMotors = [];
+
+    // --------------------------------------------------------------
+    // 5. ОБЩИЕ ФУНКЦИИ ДЛЯ PDF (экспорт любого HTML-элемента)
+    // --------------------------------------------------------------
+    async function exportToPDF(elementId, filename) {
+        const element = document.getElementById(elementId);
+        if (!element || element.innerHTML.trim() === "") { alert("Нет данных для экспорта"); return; }
+        const opt = { margin: [0.5,0.5,0.5,0.5], filename: filename, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' } };
+        html2pdf().set(opt).from(element).save();
+    }
+
+    // --------------------------------------------------------------
+    // 6. АРМАТУРА: поиск аналогов и сравнение
+    // --------------------------------------------------------------
+    function findValvesAnalog() {
+        const type = document.getElementById('analogType').value.trim().toLowerCase();
+        const dn = document.getElementById('analogDn').value.trim();
+        const pn = document.getElementById('analogPn').value.trim();
+        const medium = document.getElementById('analogMedium').value.trim().toLowerCase();
+        const needFood = document.getElementById('foodCertReq').value === '1';
+        let results = armatures.filter(a => (!type || a.type.toLowerCase().includes(type)) && (!dn || a.dn === dn) && (!pn || a.pn === pn) && (!medium || a.medium.toLowerCase().includes(medium)) && (!needFood || a.food === true));
+        const container = document.getElementById('analogResultsValves');
+        if(results.length===0) { container.innerHTML = '<p>Аналогов не найдено</p>'; return; }
+        container.innerHTML = results.map(a => `<div class="arm-item"><strong>${a.name}</strong> (${a.manufacturer})<br>${a.type} | DN${a.dn} | PN${a.pn}<br>Среда: ${a.medium}<br>${a.food?'✅ Пищевой сертификат':'❌'}<br><button onclick="addValveToCompare('${a.id}')">➕ Сравнить</button></div>`).join('');
+    }
+    function addValveToCompare(id) {
+        const valve = armatures.find(a=>a.id===id);
+        if(!valve) return;
+        if(selectedValves.some(v=>v.id===id)) { alert("Уже в сравнении"); return; }
+        selectedValves.push(valve);
+        renderValvesCompare();
+    }
+    function removeValveFromCompare(id) { selectedValves = selectedValves.filter(v=>v.id!==id); renderValvesCompare(); }
+    function renderValvesCompare() {
+        const container = document.getElementById('compareValvesTable');
+        if(selectedValves.length===0) { container.innerHTML = '<p>Нет выбранной арматуры</p>'; return; }
+        let html = '<table class="compare-table"><tr><th>Параметр</th>'+selectedValves.map(v=>`<th>${v.name}<button onclick="removeValveFromCompare(\'${v.id}\')" style="margin-left:8px;">✖</button></th>`).join('')+'</tr>';
+        const fields = ['Производитель','Тип','DN','PN','Среда','Материал','Сертификаты','Пищевая'];
+        fields.forEach(f=>{ html+='<tr><td>'+f+'</td>'+selectedValves.map(v=>{ if(f==='Производитель') return '<td>'+v.manufacturer+'</td>'; if(f==='Тип') return '<td>'+v.type+'</td>'; if(f==='DN') return '<td>'+v.dn+'</td>'; if(f==='PN') return '<td>'+v.pn+'</td>'; if(f==='Среда') return '<td>'+v.medium+'</td>'; if(f==='Материал') return '<td>'+v.material+'</td>'; if(f==='Сертификаты') return '<td>'+v.certs+'</td>'; if(f==='Пищевая') return '<td>'+(v.food?'Да':'Нет')+'</td>'; return ''; }).join('')+'</tr>'; });
+        html += '</table>';
+        container.innerHTML = html;
+    }
+    window.addValveToCompare = addValveToCompare;
+    window.removeValveFromCompare = removeValveFromCompare;
+
+    // --------------------------------------------------------------
+    // 7. НАСОСЫ: подбор и сравнение
+    // --------------------------------------------------------------
+    function findPumpsAnalog() {
+        const type = document.getElementById('pumpType').value;
+        let flow = parseFloat(document.getElementById('flow').value);
+        let head = parseFloat(document.getElementById('head').value);
+        if(isNaN(flow)||isNaN(head)) { document.getElementById('analogResultPumps').innerHTML = '⚠️ Введите числа'; return; }
+        const suitable = pumpManufacturers.filter(m => m.types.includes(type) && flow>=m.flowMin && flow<=m.flowMax && head>=m.headMin && head<=m.headMax);
+        const typeNames = { centrifugal:'центробежный', screw:'винтовой', gear:'шестеренный' };
+        const container = document.getElementById('analogResultPumps');
+        if(suitable.length===0) { container.innerHTML = '🧐 Нет точных аналогов. Обратитесь к производителям.'; return; }
+        container.innerHTML = suitable.map(m => `<div class="arm-item"><b>${m.name}</b><br>📞 ${m.phone}<br>✉️ ${m.email}<br><button onclick="addPumpToCompare('${m.id}')">➕ Сравнить</button></div>`).join('');
+    }
+    function addPumpToCompare(id) {
+        const pump = pumpManufacturers.find(p=>p.id===id);
+        if(!pump) return;
+        if(selectedPumps.some(p=>p.id===id)) { alert("Уже в сравнении"); return; }
+        selectedPumps.push(pump);
+        renderPumpsCompare();
+    }
+    function removePumpFromCompare(id) { selectedPumps = selectedPumps.filter(p=>p.id!==id); renderPumpsCompare(); }
+    function renderPumpsCompare() {
+        const container = document.getElementById('comparePumpsTable');
+        if(selectedPumps.length===0) { container.innerHTML = '<p>Нет выбранных насосов</p>'; return; }
+        let html = '<table class="compare-table"><tr><th>Параметр</th>'+selectedPumps.map(p=>`<th>${p.name}<button onclick="removePumpFromCompare(\'${p.id}\')" style="margin-left:8px;">✖</button></th>`).join('')+'</tr>';
+        html += `<tr><td>Подача макс. (м³/ч)</td>${selectedPumps.map(p=>`<td>${p.flowMax}</td>`).join('')}</tr>`;
+        html += `<tr><td>Напор макс. (м)</td>${selectedPumps.map(p=>`<td>${p.headMax}</td>`).join('')}</tr>`;
+        html += `<tr><td>Телефон</td>${selectedPumps.map(p=>`<td>${p.phone}</td>`).join('')}</tr>`;
+        html += `<tr><td>Email</td>${selectedPumps.map(p=>`<td><a href="mailto:${p.email}">${p.email}</a></td>`).join('')}</tr>`;
+        html += `</table>`;
+        container.innerHTML = html;
+    }
+    window.addPumpToCompare = addPumpToCompare;
+    window.removePumpFromCompare = removePumpFromCompare;
+
+    // --------------------------------------------------------------
+    // 8. МОТОРЫ: поиск и сравнение
+    // --------------------------------------------------------------
+    function findMotors() {
+        const power = parseFloat(document.getElementById('motorPower').value);
+        const speed = parseFloat(document.getElementById('motorSpeed').value);
+        const ip = document.getElementById('motorIp').value;
+        const mounting = document.getElementById('motorMounting').value.trim();
+        if(isNaN(power)||isNaN(speed)) { alert("Введите мощность и обороты"); return; }
+        let results = motorsDB.filter(m => Math.abs(m.power - power)/power <= 0.1 && Math.abs(m.speed - speed)/speed <= 0.05);
+        if(ip) results = results.filter(m => m.ip === ip);
+        if(mounting) results = results.filter(m => m.mounting && m.mounting.includes(mounting));
+        const tbody = document.getElementById('motorTableBody');
+        if(results.length===0) { tbody.innerHTML = '<tr><td colspan="9">Нет аналогов</td></tr>'; return; }
+        tbody.innerHTML = results.map((m,idx) => `<tr data-idx="${idx}"><td>${m.manufacturer}</td><td>${m.model}</td><td>${m.power}</td><td>${m.speed}</td><td>${m.ip||'—'}</td><td>${m.mounting||'—'}</td><td>${m.L||'—'}</td><td>${m.H||'—'}</td><td>${m.D||'—'}</td><td><button onclick="addMotorToCompare(${idx})">➕ Сравнить</button></td></tr>`).join('');
+        window.currentMotorResults = results;
+    }
+    function addMotorToCompare(idx) {
+        if(!window.currentMotorResults) return;
+        const motor = window.currentMotorResults[idx];
+        if(selectedMotors.some(m=>m.model===motor.model)) { alert("Уже в сравнении"); return; }
+        selectedMotors.push(motor);
+        renderMotorsCompare();
+    }
+    function removeMotorFromCompare(model) { selectedMotors = selectedMotors.filter(m=>m.model!==model); renderMotorsCompare(); }
+    function renderMotorsCompare() {
+        const container = document.getElementById('compareMotorsTable');
+        if(selectedMotors.length===0) { container.innerHTML = '<p>Нет выбранных двигателей</p>'; return; }
+        let html = '<table class="compare-table"><tr><th>Параметр</th>'+selectedMotors.map(m=>`<th>${m.model}<button onclick="removeMotorFromCompare(\'${m.model}\')" style="margin-left:8px;">✖</button></th>`).join('')+'</tr>';
+        html += `<tr><td>Производитель</td>${selectedMotors.map(m=>`<td>${m.manufacturer}</td>`).join('')}</tr>`;
+        html += `<tr><td>Мощность (кВт)</td>${selectedMotors.map(m=>`<td>${m.power}</td>`).join('')}</tr>`;
+        html += `<tr><td>Об/мин</td>${selectedMotors.map(m=>`<td>${m.speed}</td>`).join('')}</tr>`;
+        html += `<tr><td>IP</td>${selectedMotors.map(m=>`<td>${m.ip||'—'}</td>`).join('')}</tr>`;
+        html += `<tr><td>Монтаж</td>${selectedMotors.map(m=>`<td>${m.mounting||'—'}</td>`).join('')}</tr>`;
+        html += `<tr><td>L (мм)</td>${selectedMotors.map(m=>`<td>${m.L||'—'}</td>`).join('')}</tr>`;
+        html += `<tr><td>H (мм)</td>${selectedMotors.map(m=>`<td>${m.H||'—'}</td>`).join('')}</tr>`;
+        html += `<tr><td>D (мм)</td>${selectedMotors.map(m=>`<td>${m.D||'—'}</td>`).join('')}</tr>`;
+        html += `</table>`;
+        container.innerHTML = html;
+    }
+    window.addMotorToCompare = addMotorToCompare;
+    window.removeMotorFromCompare = removeMotorFromCompare;
+
+    // --------------------------------------------------------------
+    // 9. ОТПРАВКА ЗАПРОСА (Email через Google Apps Script)
+    // --------------------------------------------------------------
+    // ВАЖНО: замените URL на свой после создания скрипта (см. инструкцию ниже)
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxLbkekVkJJ9Y39HqAdQcJoQJqqSeBDo_KZ0qC3NjakdX5_gxkuRD2TvRfeKBJaHd5b/exec"; 
+
+    async function sendRequestToEmail() {
+        const org = document.getElementById('orgName').value.trim();
+        const contact = document.getElementById('contactName').value.trim();
+        const email = document.getElementById('emailReq').value.trim();
+        const phone = document.getElementById('phoneReq').value.trim();
+        const productReq = document.getElementById('productReq').value.trim();
+        if(!org || !email) { alert("Заполните организацию и email"); return; }
+        const data = { org, contact, email, phone, productReq, date: new Date().toLocaleString() };
+        const statusDiv = document.getElementById('requestStatus');
+        statusDiv.style.display = 'block';
+        statusDiv.innerHTML = "⏳ Отправка...";
+        try {
+            const response = await fetch(GOOGLE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            // при mode: 'no-cors' мы не можем прочитать ответ, но запрос уйдёт
+            statusDiv.innerHTML = "✅ Запрос отправлен! Мы свяжемся с вами.";
+            setTimeout(()=>statusDiv.style.display='none', 3000);
+        } catch(e) {
+            statusDiv.innerHTML = "❌ Ошибка отправки. Проверьте интернет или настройки скрипта.";
+        }
+    }
+
+    // --------------------------------------------------------------
+    // 10. ОТРИСОВКА ОБЩИХ ПРОИЗВОДИТЕЛЕЙ И СЕРТИФИКАТОВ
+    // --------------------------------------------------------------
+    function renderCommonManufacturers() {
+        const container = document.getElementById('commonManufacturersList');
+        container.innerHTML = commonManufacturers.map(m => `<div class="man-card"><strong>${m.name}</strong><br>Категории: ${m.category}<br>Контакты: ${m.contacts}<br><a href="${m.site}" target="_blank">Сайт</a></div>`).join('');
+    }
+    function renderCertificates() {
+        const container = document.getElementById('certificatesList');
+        container.innerHTML = certificates.map(c => `<div class="badge" style="background:#e9f3ef;">${c}</div>`).join('');
+    }
+
+    // --------------------------------------------------------------
+    // 11. ИНИЦИАЛИЗАЦИЯ ВКЛАДОК И ОБРАБОТЧИКОВ
+    // --------------------------------------------------------------
+    function initTabs() {
+        const btns = document.querySelectorAll('.tab-btn');
+        const contents = document.querySelectorAll('.tab-content');
+        btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabId = btn.getAttribute('data-tab');
+                btns.forEach(b=>b.classList.remove('active'));
+                contents.forEach(c=>c.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(tabId).classList.add('active');
+                if(tabId === 'valves') renderValvesCompare();
+                if(tabId === 'pumps') renderPumpsCompare();
+                if(tabId === 'motors') renderMotorsCompare();
+            });
+        });
+    }
+
+    // Кнопки экспорта PDF
+    document.getElementById('exportValvesPdfBtn')?.addEventListener('click', ()=>exportToPDF('compareValvesTable', 'valves_comparison.pdf'));
+    document.getElementById('exportPumpsPdfBtn')?.addEventListener('click', ()=>exportToPDF('comparePumpsTable', 'pumps_comparison.pdf'));
+    document.getElementById('exportMotorsPdfBtn')?.addEventListener('click', ()=>exportToPDF('compareMotorsTable', 'motors_comparison.pdf'));
+
+    // Поиск
+    document.getElementById('searchAnalogBtnValves')?.addEventListener('click', findValvesAnalog);
+    document.getElementById('findAnalogBtnPumps')?.addEventListener('click', findPumpsAnalog);
+    document.getElementById('searchMotorBtn')?.addEventListener('click', findMotors);
+    document.getElementById('sendRequestBtn')?.addEventListener('click', sendRequestToEmail);
+
+    // PWA установка
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; document.getElementById('installPwaBtn').style.display = 'block'; });
+    document.getElementById('installPwaBtn')?.addEventListener('click', () => { if(deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>document.getElementById('installPwaBtn').style.display='none'); } else alert("Установка через меню браузера"); });
+
+    // Service Worker регистрация
+    if('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(e=>console.log(e)); }
+
+    // Старт
+    renderCommonManufacturers();
+    renderCertificates();
+    initTabs();
+    findValvesAnalog(); // предзаполним
+    findPumpsAnalog();
+    findMotors();
+</script>
+</body>
+</html>
